@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Анатомический справочник</title>
+    <style>
+        /* Современный медицинский фон и шрифты */
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #f0f4f8; 
+            color: #2c3e50; 
+            margin: 0; 
+            padding: 20px; 
+            position: relative; 
+        }
+        
+        /* Панель переключения языков */
+        .lang-switcher {
+            position: fixed; top: 20px; right: 20px; background: white; 
+            padding: 6px 12px; border-radius: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            display: flex; gap: 6px; z-index: 1000; border: 1px solid #dbe3ec;
+        }
+        .lang-btn {
+            background: none; border: none; font-size: 14px; font-weight: 600; cursor: pointer;
+            padding: 6px 14px; border-radius: 20px; transition: all 0.2s ease;
+            display: flex; align-items: center; gap: 5px; color: #7f8c8d;
+        }
+        .lang-btn:hover { background-color: #f5f8fa; color: #009688; }
+        .lang-btn.active { background-color: #009688; color: white; }
+
+        /* Панель авторизации */
+        .auth-bar {
+            position: fixed; top: 20px; left: 20px; background: white; 
+            padding: 8px 18px; border-radius: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); 
+            z-index: 1000; border: 1px solid #dbe3ec; display: flex; align-items: center;
+        }
+        .auth-bar a { text-decoration: none; font-weight: 600; transition: color 0.2s; }
+
+        h1 { text-align: center; color: #1a252f; margin-bottom: 30px; margin-top: 60px; font-weight: 700; }
+        
+        /* Кнопки категорий систем */
+        .menu-container { text-align: center; max-width: 1100px; margin: 0 auto 40px auto; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+        .menu-btn { 
+            background-color: #fff; border: 1px solid #b2dfdb; color: #00796b; 
+            padding: 10px 20px; font-size: 14px; font-weight: 600; border-radius: 25px; 
+            cursor: pointer; transition: all 0.25s ease; box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+        .menu-btn:hover, .menu-btn.active { 
+            background-color: #009688; border-color: #009688; color: white; 
+            box-shadow: 0 4px 12px rgba(0,150,136,0.25); transform: translateY(-1px);
+        }
+
+        /* Сетка карточек */
+        .container { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 25px; justify-content: center; align-items: flex-start; }
+        
+        /* Базовый стиль закрытой карточки */
+        .card { 
+            background: white; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,0.04); 
+            width: 320px; padding: 24px; border-top: 6px solid #009688; 
+            display: flex; flex-direction: column; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            overflow: hidden; box-sizing: border-box; gap: 10px;
+        }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(0,0,0,0.08); }
+        .card h2 { margin-top: 0; color: #00796b; font-size: 1.4em; font-weight: 600; }
+        
+        .card-content { display: flex; flex-direction: column; flex: 1; }
+
+        /* ГАЛЕРЕЯ ДЛЯ 3-х ФОТО */
+        .gallery-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 100%;
+            flex-shrink: 0;
+        }
+
+        /* Главное фото */
+        .main-img-holder {
+            width: 100%;
+            height: 180px;
+            background-color: #eaeff3;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        .main-img-holder img { 
+            max-width: 100%; 
+            max-height: 100%; 
+            object-fit: contain; 
+        }
+        
+        /* Ряд с превью */
+        .thumbnails-row {
+            display: none;
+            gap: 8px;
+            width: 100%;
+        }
+        .thumb-box {
+            flex: 1;
+            height: 60px;
+            background-color: #eaeff3;
+            border-radius: 6px;
+            cursor: pointer;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .thumb-box:hover, .thumb-box.active {
+            border-color: #009688;
+        }
+        .thumb-box img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .latin { font-style: italic; color: #7f8c8d; margin-bottom: 12px; font-size: 0.95em; }
+
+        /* Ограничение текста (3 строки) */
+        .description-text {
+            display: -webkit-box;
+            -webkit-line-clamp: 3; 
+            -webkit-box-orient: vertical;  
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.5;
+            color: #5a738e;
+            margin-bottom: 15px;
+        }
+
+        /* Выпадающий блок */
+        .full-info {
+            display: none;
+            border-top: 1px dashed #e0e8f0;
+            padding-top: 15px;
+            margin-top: 10px;
+        }
+        .fact { background: #e8f5e9; padding: 12px 15px; border-left: 4px solid #4caf50; font-size: 0.9em; border-radius: 4px; margin-top: 15px; color: #2e7d32; }
+
+        /* Кнопка */
+        .toggle-btn {
+            background-color: #f0f7f6; border: none; color: #009688;
+            padding: 10px; width: 100%; font-weight: 700; font-size: 0.9em;
+            border-radius: 8px; cursor: pointer; transition: all 0.2s;
+            margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 5px;
+        }
+        .toggle-btn:hover { background-color: #009688; color: white; }
+
+        /* Раскрытый вид (в ширину) */
+        .card.expanded {
+            width: 100%; 
+            max-width: 1000px; 
+            flex-direction: row; 
+            align-items: flex-start;
+            gap: 25px;
+        }
+
+        .card.expanded .gallery-container {
+            width: 350px; 
+        }
+        .card.expanded .main-img-holder {
+            height: 240px; 
+        }
+        .card.expanded .thumbnails-row {
+            display: flex; 
+        }
+
+        .card.expanded .description-text {
+            display: block !important;
+            -webkit-line-clamp: unset !important;
+            overflow: visible !important;
+        }
+
+        /* Управление языками */
+        .lang-content { display: none; }
+        body.lang-ru .lang-content[data-lang="ru"] { display: block; }
+        body.lang-en .lang-content[data-lang="en"] { display: block; }
+        body.lang-uz .lang-content[data-lang="uz"] { display: block; }
+
+        body.lang-ru span.lang-content[data-lang="ru"], 
+        body.lang-ru strong.lang-content[data-lang="ru"] { display: inline; }
+        body.lang-en span.lang-content[data-lang="en"], 
+        body.lang-en strong.lang-content[data-lang="en"] { display: inline; }
+        body.lang-uz span.lang-content[data-lang="uz"], 
+        body.lang-uz strong.lang-content[data-lang="uz"] { display: inline; }
+    </style>
+</head>
+<body class="lang-ru">
+
+    <div class="lang-switcher">
+        <button class="lang-btn active" onclick="changeLanguage('ru', this)">🇷🇺 RU</button>
+        <button class="lang-btn" onclick="changeLanguage('en', this)">🇬🇧 EN</button>
+        <button class="lang-btn" onclick="changeLanguage('uz', this)">🇺🇿 UZ</button>
+    </div>
+
+    <div class="auth-bar">
+        {% if user.is_authenticated %}
+            <span style="font-weight: bold; color: #2c3e50; margin-right: 15px;">👋 {{ user.username }}</span>
+            <a href="{% url 'add_organ' %}" style="background: #009688; color: white; padding: 6px 12px; border-radius: 15px; text-decoration: none; margin-right: 10px; font-size: 13px;">+ Добавить орган</a>
+            <a href="{% url 'logout' %}" style="color: #e74c3c;">Выйти</a>
+        {% else %}
+            <a href="{% url 'login' %}" style="color: #009688; margin-right: 15px;">Войти</a>
+            <a href="{% url 'register' %}" style="color: #34495e;">Регистрация</a>
+        {% endif %}
+    </div>
+
+    <h1>
+        <span class="lang-content" data-lang="ru">Анатомический атлас человека</span>
+        <span class="lang-content" data-lang="en">Human Anatomy Atlas</span>
+        <span class="lang-content" data-lang="uz">Odam anatomiyasi atlasi</span>
+    </h1>
+    
+    <div class="menu-container">
+        <button class="menu-btn active" onclick="filterSystem('all', this)">
+            <span class="lang-content" data-lang="ru">Все органы</span><span class="lang-content" data-lang="en">All Organs</span><span class="lang-content" data-lang="uz">Barcha a'zolar</span>
+        </button>
+        <button class="menu-btn" onclick="filterSystem('digestive', this)">
+            <span class="lang-content" data-lang="ru">Пищеварительная</span><span class="lang-content" data-lang="en">Digestive</span><span class="lang-content" data-lang="uz">Ovqat hazm qilish</span>
+        </button>
+        <button class="menu-btn" onclick="filterSystem('respiratory', this)">
+            <span class="lang-content" data-lang="ru">Дыхательная</span><span class="lang-content" data-lang="en">Respiratory</span><span class="lang-content" data-lang="uz">Nafas olish</span>
+        </button>
+        <button class="menu-btn" onclick="filterSystem('cardio', this)">
+            <span class="lang-content" data-lang="ru">Сердечно-сосудистая</span><span class="lang-content" data-lang="en">Cardiovascular</span><span class="lang-content" data-lang="uz">Yurak-qon tomir</span>
+        </button>
+        <button class="menu-btn" onclick="filterSystem('urinary', this)">
+            <span class="lang-content" data-lang="ru">Мочевыделительная</span><span class="lang-content" data-lang="en">Urinary</span><span class="lang-content" data-lang="uz">Siydik ayirish</span>
+        </button>
+        <button class="menu-btn" onclick="filterSystem('nervous', this)">
+            <span class="lang-content" data-lang="ru">Нервная</span><span class="lang-content" data-lang="en">Nervous</span><span class="lang-content" data-lang="uz">Asab tizimi</span>
+        </button>
+        <button class="menu-btn" onclick="filterSystem('endocrine', this)">
+            <span class="lang-content" data-lang="ru">Эндокринная</span><span class="lang-content" data-lang="en">Endocrine</span><span class="lang-content" data-lang="uz">Endokrin</span>
+        </button>
+        <button class="menu-btn" onclick="filterSystem('musculoskeletal', this)">
+            <span class="lang-content" data-lang="ru">Опорно-двигательная</span><span class="lang-content" data-lang="en">Musculoskeletal</span><span class="lang-content" data-lang="uz">Tayanch-harakat</span>
+        </button>
+        <button class="menu-btn" onclick="filterSystem('integumentary', this)">
+            <span class="lang-content" data-lang="ru">Покровная</span><span class="lang-content" data-lang="en">Integumentary</span><span class="lang-content" data-lang="uz">Eshik/Teri</span>
+        </button>
+        <button class="menu-btn" onclick="filterSystem('lymphatic', this)">
+            <span class="lang-content" data-lang="ru">Лимфатическая и иммунная</span><span class="lang-content" data-lang="en">Lymphatic & Immune</span><span class="lang-content" data-lang="uz">Limfa va immun</span>
+        </button>
+        <button class="menu-btn" onclick="filterSystem('reproductive', this)">
+            <span class="lang-content" data-lang="ru">Репродуктивная</span><span class="lang-content" data-lang="en">Reproductive</span><span class="lang-content" data-lang="uz">Ko'payish</span>
+        </button>
+    </div>
+    
+    <div class="container">
+        {% for organ in organs %}
+            <div class="card organ-card" data-system="{{ organ.system }}">
+                
+                <div class="gallery-container">
+                    <div class="main-img-holder">
+                        <img src="{% if organ.image %}{{ organ.image.url }}{% endif %}" class="main-target-img" alt="Organ">
+                    </div>
+                    
+                    <div class="thumbnails-row">
+                        {% if organ.image %}
+                        <div class="thumb-box active" onclick="switchThumb(this, '{{ organ.image.url }}')">
+                            <img src="{{ organ.image.url }}">
+                        </div>
+                        {% endif %}
+                        
+                        {% if organ.image2 %}
+                        <div class="thumb-box" onclick="switchThumb(this, '{{ organ.image2.url }}')">
+                            <img src="{{ organ.image2.url }}">
+                        </div>
+                        {% endif %}
+                        
+                        {% if organ.image3 %}
+                        <div class="thumb-box" onclick="switchThumb(this, '{{ organ.image3.url }}')">
+                            <img src="{{ organ.image3.url }}">
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="card-content">
+                    <h2 class="lang-content" data-lang="ru">{{ organ.name_ru }}</h2>
+                    <h2 class="lang-content" data-lang="en">{{ organ.name_en }}</h2>
+                    <h2 class="lang-content" data-lang="uz">{{ organ.name_uz }}</h2>
+
+                    <div class="description-text">
+                        <span class="lang-content" data-lang="ru">{{ organ.description_ru }}</span>
+                        <span class="lang-content" data-lang="en">{{ organ.description_en }}</span>
+                        <span class="lang-content" data-lang="uz">{{ organ.description_uz }}</span>
+                    </div>
+
+                    <div class="full-info">
+                        <p class="latin">Latin: <strong>{{ organ.latin_name }}</strong></p>
+                        
+                        {% if organ.fact_ru %}
+                            <div class="fact">
+                                <span class="lang-content" data-lang="ru"><strong>Интересный факт:</strong> {{ organ.fact_ru }}</span>
+                                <span class="lang-content" data-lang="en"><strong>Interesting fact:</strong> {{ organ.fact_en }}</span>
+                                <span class="lang-content" data-lang="uz"><strong>Qiziqarli fakt:</strong> {{ organ.fact_uz }}</span>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <button class="toggle-btn" onclick="toggleCard(this)">
+                        <span class="lang-content" data-lang="ru" data-btn-text="true">Подробнее ↓</span>
+                        <span class="lang-content" data-lang="en" data-btn-text="true">Read More ↓</span>
+                        <span class="lang-content" data-lang="uz" data-btn-text="true">Batafsil ↓</span>
+                    </button>
+                </div>
+            </div>
+        {% empty %}
+            <div class="card" style="width: 100%; text-align: center; border: none; background: none; box-shadow: none;">
+                <p class="lang-content" data-lang="ru">Органов пока нет.</p>
+                <p class="lang-content" data-lang="en">No organs found.</p>
+                <p class="lang-content" data-lang="uz">A'zolar topilmadi.</p>
+            </div>
+        {% endfor %}
+    </div>
+
+    <script>
+        let currentLanguage = 'ru';
+        let currentSystem = 'all';
+
+        // Переключение главной картинки в галерее
+        function switchThumb(thumbElement, imgUrl) {
+            const gallery = thumbElement.closest('.gallery-container');
+            const mainImg = gallery.querySelector('.main-target-img');
+            
+            mainImg.src = imgUrl;
+            
+            gallery.querySelectorAll('.thumb-box').forEach(box => box.classList.remove('active'));
+            thumbElement.classList.add('active');
+        }
+
+        // Разворачивание карточки
+        function toggleCard(btn) {
+            const card = btn.closest('.card');
+            const fullInfo = card.querySelector('.full-info');
+            
+            card.classList.toggle('expanded');
+            const isExpanded = card.classList.contains('expanded');
+            
+            if (fullInfo) {
+                fullInfo.style.display = isExpanded ? 'block' : 'none';
+            }
+
+            card.style.flexDirection = isExpanded ? 'row' : 'column';
+            
+            const spanRu = btn.querySelector('[data-lang="ru"]');
+            const spanEn = btn.querySelector('[data-lang="en"]');
+            const spanUz = btn.querySelector('[data-lang="uz"]');
+
+            if (spanRu) spanRu.innerText = isExpanded ? 'Скрыть ↑' : 'Подробнее ↓';
+            if (spanEn) spanEn.innerText = isExpanded ? 'Hide ↑' : 'Read More ↓';
+            if (spanUz) spanUz.innerText = isExpanded ? 'Yopish ↑' : 'Batafsil ↓';
+        }
+
+        // Смена языка
+        function changeLanguage(lang, btn) {
+            currentLanguage = lang;
+            document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.body.className = 'lang-' + lang;
+            applyFilter();
+        }
+
+        // Фильтрация по системам
+        function filterSystem(systemName, buttonElement) {
+            currentSystem = systemName;
+            const buttons = document.querySelectorAll('.menu-container .menu-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            if (buttonElement) buttonElement.classList.add('active');
+            applyFilter();
+        }
+
+        function applyFilter() {
+            const cards = document.querySelectorAll('.organ-card');
+            cards.forEach(card => {
+                const cardSystem = card.getAttribute('data-system');
+                if (currentSystem === 'all' || cardSystem === currentSystem) {
+                    card.style.setProperty('display', 'flex', 'important');
+                    if(!card.classList.contains('expanded')) {
+                        card.style.flexDirection = 'column';
+                    } else {
+                        card.style.flexDirection = 'row';
+                    }
+                } else {
+                    card.style.setProperty('display', 'none', 'important');
+                }
+            });
+        }
+    </script>
+</body>
+</html>
